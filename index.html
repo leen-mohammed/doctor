@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>طبيب AI - تشخيص بالمحادثة</title>
+  <!-- Font Awesome & Google Fonts -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background: linear-gradient(145deg, #e0f2fe 0%, #f0f9ff 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app-container {
+      max-width: 500px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 48px 48px 32px 32px;
+      box-shadow: 0 20px 40px rgba(0, 20, 30, 0.2), 0 8px 16px rgba(0,0,0,0.05);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.5);
+      transition: all 0.25s ease;
+    }
+
+    /* header */
+    .header {
+      background: linear-gradient(135deg, #1e3a5f, #2b5c8a);
+      padding: 24px 24px 20px;
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 2px solid rgba(255,255,255,0.15);
+    }
+
+    .header i {
+      font-size: 2rem;
+      color: #a3d8f0;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    }
+
+    .header h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .header .sub {
+      font-size: 0.85rem;
+      opacity: 0.85;
+      font-weight: 400;
+      margin-right: auto;
+      background: rgba(255,255,255,0.15);
+      padding: 4px 14px;
+      border-radius: 40px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* chat area */
+    .chat-window {
+      padding: 20px 16px 12px;
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .chat-window::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-window::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.03);
+      border-radius: 10px;
+    }
+    .chat-window::-webkit-scrollbar-thumb {
+      background: #2b5c8a;
+      border-radius: 10px;
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      animation: fadeSlide 0.3s ease;
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0.5; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      flex-direction: row-reverse;
+    }
+
+    .message .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.3rem;
+      background: #d4e8f5;
+      color: #1e3a5f;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.03);
+    }
+
+    .message.ai .avatar {
+      background: #1e3a5f;
+      color: white;
+    }
+
+    .bubble {
+      max-width: 80%;
+      padding: 14px 18px;
+      border-radius: 24px 24px 8px 24px;
+      background: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+      font-size: 0.98rem;
+      line-height: 1.6;
+      color: #1e293b;
+      word-break: break-word;
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+
+    .message.user .bubble {
+      background: #1e3a5f;
+      color: white;
+      border-radius: 24px 24px 24px 8px;
+      box-shadow: 0 6px 14px rgba(27, 67, 110, 0.25);
+    }
+
+    .message.ai .bubble {
+      background: rgba(255,255,255,0.9);
+      backdrop-filter: blur(2px);
+      border-radius: 24px 24px 24px 8px;
+    }
+
+    .timestamp {
+      font-size: 0.65rem;
+      opacity: 0.5;
+      margin-top: 4px;
+      text-align: left;
+    }
+
+    .message.user .timestamp {
+      text-align: right;
+    }
+
+    /* typing indicator */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px 10px 20px;
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(4px);
+      border-radius: 40px;
+      width: fit-content;
+      margin-bottom: 6px;
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+
+    .typing-indicator span {
+      width: 10px;
+      height: 10px;
+      background: #2b5c8a;
+      border-radius: 50%;
+      display: inline-block;
+      animation: typingBounce 1.4s infinite both;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); background: #2b5c8a; }
+      30% { transform: translateY(-8px); background: #6a9ec4; }
+    }
+
+    /* input area */
+    .input-area {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(8px);
+      padding: 14px 18px 20px;
+      border-top: 1px solid rgba(255,255,255,0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      border-radius: 60px;
+      padding: 4px 6px 4px 16px;
+      box-shadow: 0 6px 18px rgba(0, 20, 30, 0.08);
+      border: 1px solid rgba(255,255,255,0.7);
+      transition: 0.2s;
+    }
+
+    .input-row:focus-within {
+      border-color: #2b5c8a;
+      box-shadow: 0 8px 20px rgba(27, 67, 110, 0.15);
+    }
+
+    .input-row input {
+      flex: 1;
+      border: none;
+      padding: 14px 6px;
+      font-size: 1rem;
+      background: transparent;
+      font-family: 'Tajawal', sans-serif;
+      color: #0f1e2e;
+      outline: none;
+    }
+
+    .input-row input::placeholder {
+      color: #7f8fa0;
+      font-weight: 400;
+    }
+
+    .input-row button {
+      background: #1e3a5f;
+      border: none;
+      border-radius: 40px;
+      color: white;
+      width: 48px;
+      height: 48px;
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(27, 67, 110, 0.25);
+    }
+
+    .input-row button:hover {
+      background: #2b5c8a;
+      transform: scale(1.02);
+    }
+
+    .input-row button:active {
+      transform: scale(0.94);
+    }
+
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    .action-btn {
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 60px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #1e3a5f;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+      font-family: 'Tajawal', sans-serif;
+    }
+
+    .action-btn i {
+      font-size: 1.1rem;
+    }
+
+    .action-btn:hover {
+      background: white;
+      border-color: #1e3a5f;
+      box-shadow: 0 8px 18px rgba(27, 67, 110, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .action-btn:active {
+      transform: scale(0.95);
+    }
+
+    .action-btn.mic-active {
+      background: #d32f2f;
+      color: white;
+      border-color: #b71c1c;
+      animation: pulseMic 1.2s infinite;
+    }
+
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.4); }
+      70% { box-shadow: 0 0 0 12px rgba(211, 47, 47, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0); }
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.7rem;
+      opacity: 0.5;
+      padding-top: 4px;
+      color: #1e3a5f;
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .header h1 { font-size: 1.4rem; }
+      .bubble { max-width: 90%; }
+      .input-row input { font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- header -->
+  <div class="header">
+    <i class="fas fa-stethoscope"></i>
+    <h1>طبيب AI</h1>
+    <span class="sub"><i class="fas fa-microphone-alt" style="margin-left: 6px;"></i> صوتي · كتابي</span>
+  </div>
+
+  <!-- chat window -->
+  <div class="chat-window" id="chatWindow">
+    <!-- رسالة ترحيب -->
+    <div class="message ai">
+      <div class="avatar"><i class="fas fa-robot"></i></div>
+      <div class="bubble">
+        مرحباً بك في عيادة الطبيب الذكي 🩺<br>
+        أخبرني عن الأعراض التي تشعر بها، وسأحاول تقديم تشخيص مبدئي ونصائح.<br>
+        <span style="font-size:0.8rem; opacity:0.7;">(يمكنك الكتابة أو استخدام الزر الصوتي)</span>
+        <div class="timestamp">الآن</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- input area -->
+  <div class="input-area">
+    <div class="input-row">
+      <input type="text" id="userInput" placeholder="اكتب أعراضك هنا..." autocomplete="off">
+      <button id="sendBtn" aria-label="إرسال"><i class="fas fa-paper-plane"></i></button>
+    </div>
+
+    <div class="action-buttons">
+      <button class="action-btn" id="voiceBtn"><i class="fas fa-microphone"></i> صوتي</button>
+      <button class="action-btn" id="clearBtn"><i class="fas fa-trash-alt"></i> مسح</button>
+    </div>
+    <div class="footer-note">⏎ استمع، حلل، نصح — تشخيص أولي</div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    "use strict";
+
+    // عناصر DOM
+    const chatWindow = document.getElementById('chatWindow');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // حالة التطبيق
+    let isRecording = false;
+    let recognition = null;
+    let chatHistory = []; // لتخزين المحادثة (اختياري)
+
+    // === دالة إضافة رسالة ===
+    function addMessage(text, sender = 'user') {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${sender}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      if (sender === 'ai') {
+        avatar.innerHTML = '<i class="fas fa-robot"></i>';
+      } else {
+        avatar.innerHTML = '<i class="fas fa-user-md"></i>';
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+
+      // معالجة النص لعرضه بشكل جميل (استبدال \n ب <br>)
+      const formattedText = text.replace(/\n/g, '<br>');
+      bubble.innerHTML = formattedText;
+
+      const time = document.createElement('div');
+      time.className = 'timestamp';
+      const now = new Date();
+      time.textContent = now.getHours().toString().padStart(2, '0') + ':' + 
+                         now.getMinutes().toString().padStart(2, '0');
+
+      bubble.appendChild(time);
+      msgDiv.appendChild(avatar);
+      msgDiv.appendChild(bubble);
+      chatWindow.appendChild(msgDiv);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    // === عرض مؤشر "الطبيب يكتب..." ===
+    function showTyping() {
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'message ai';
+      typingDiv.id = 'typingIndicator';
+      typingDiv.innerHTML = `
+        <div class="avatar"><i class="fas fa-robot"></i></div>
+        <div class="typing-indicator">
+          <span></span><span></span><span></span>
+        </div>
+      `;
+      chatWindow.appendChild(typingDiv);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    function removeTyping() {
+      const typing = document.getElementById('typingIndicator');
+      if (typing) typing.remove();
+    }
+
+    // === محاكاة استجابة الطبيب (AI) ===
+    function getAIResponse(userMessage) {
+      // تشخيص مبني على كلمات مفتاحية (محاكاة ذكاء)
+      const msg = userMessage.toLowerCase();
+      let response = '';
+
+      if (msg.includes('صداع') || msg.includes('رأس') || msg.includes('دوار')) {
+        response = '🔹 بناءً على الأعراض: صداع / دوار.<br>• اشرب كمية كافية من الماء.<br>• خذ قسطاً من الراحة في غرفة مظلمة.<br>• إذا استمر الألم، استشر طبيباً مختصاً.';
+      } else if (msg.includes('حرارة') || msg.includes('حمى') || msg.includes('سخونة')) {
+        response = '🌡️ ارتفاع الحرارة قد يشير إلى عدوى.<br>• قم بقياس الحرارة، وتناول خافض حرارة (باراسيتامول) بعد استشارة صيدلي.<br>• رطب جسمك، وتابع الأعراض.';
+      } else if (msg.includes('سعال') || msg.includes('كحة') || msg.includes('زكام')) {
+        response = '🤧 سعال وزكام: غالباً فيروس.<br>• اشرب سوائل دافئة، واسترح.<br>• يمكن استخدام بخاخات ملحية للأنف.<br>• إذا صاحبه ضيق تنفس، توجه للطوارئ.';
+      } else if (msg.includes('معدة') || msg.includes('غثيان') || msg.includes('تقيؤ') || msg.includes('حرقة')) {
+        response = '🍵 أعراض هضمية: غثيان أو حرقة.<br>• تناول وجبات صغيرة وخفيفة.<br>• تجنب الأطعمة الدسمة والحارة.<br>• إذا استمر التقيؤ، استشر طبيباً.';
+      } else if (msg.includes('ألم') || msg.includes('وجع') || msg.includes('تعب') || msg.includes('إرهاق')) {
+        response = '😓 ألم أو تعف عام: ينصح بالراحة التامة.<br>• يمكن استخدام مسكن خفيف بعد استشارة صيدلي.<br>• إذا كان الألم حاداً أو مفاجئاً، اتصل بالطوارئ.';
+      } else if (msg.includes('ضغط') || msg.includes('قلب') || msg.includes('خفقان')) {
+        response = '❤️ أعراض قلبية أو ضغط: يجب الانتباه.<br>• قياس ضغط الدم إن أمكن.<br>• تجنب المجهود، واستلقِ بهدوء.<br>• في حال ألم الصدر، اتصل بالطوارئ فوراً.';
+      } else {
+        response = '👨‍⚕️ شكراً لمشاركة الأعراض. لا أملك معلومات كافية لتشخيص دقيق.<br>• يُنصح بمراجعة طبيب عام لإجراء فحص سريري.<br>• راقب الأعراض وسجل أي تغيرات.';
+      }
+
+      // إضافة نص توعوي عام
+      response += '<br><br>⚠️ تنبيه: هذا التشخيص أولي ولا يغني عن استشارة الطبيب.';
+      return response;
+    }
+
+    // === معالجة رسالة المستخدم (كتابة أو صوت) ===
+    function handleUserMessage(text) {
+      if (!text || text.trim() === '') return;
+      const cleanText = text.trim();
+      
+      // إضافة رسالة المستخدم
+      addMessage(cleanText, 'user');
+      userInput.value = '';
+      
+      // عرض مؤشر الكتابة
+      showTyping();
+
+      // محاكاة تأخير استجابة الطبيب (AI)
+      setTimeout(() => {
+        removeTyping();
+        const aiReply = getAIResponse(cleanText);
+        addMessage(aiReply, 'ai');
+      }, 700 + Math.random() * 500); // تأخير واقعي
+    }
+
+    // === إرسال من الزر أو الضغط على Enter ===
+    function sendMessage() {
+      const text = userInput.value.trim();
+      if (text === '') {
+        // اهتزاز بسيط أو تنبيه
+        userInput.style.borderColor = '#d32f2f';
+        setTimeout(() => userInput.style.borderColor = '', 400);
+        return;
+      }
+      handleUserMessage(text);
+    }
+
+    // === التعرف الصوتي (Web Speech API) ===
+    function initVoiceRecognition() {
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert('متصفحك لا يدعم التعرف الصوتي. استخدم Chrome أو Edge.');
+        return null;
+      }
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recognitionInstance = new SpeechRecognition();
+      recognitionInstance.lang = 'ar-SA';
+      recognitionInstance.continuous = false;
+      recognitionInstance.interimResults = false;
+
+      recognitionInstance.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript) {
+          userInput.value = transcript;
+          // إرسال تلقائي بعد التعرف
+          handleUserMessage(transcript);
+        }
+        isRecording = false;
+        voiceBtn.classList.remove('mic-active');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i> صوتي';
+      };
+
+      recognitionInstance.onerror = (event) => {
+        console.warn('Voice error:', event.error);
+        if (event.error === 'not-allowed') {
+          alert('الرجاء السماح بالوصول إلى الميكروفون.');
+        }
+        isRecording = false;
+        voiceBtn.classList.remove('mic-active');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i> صوتي';
+      };
+
+      recognitionInstance.onend = () => {
+        isRecording = false;
+        voiceBtn.classList.remove('mic-active');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i> صوتي';
+      };
+
+      return recognitionInstance;
+    }
+
+    // === بدء / إيقاف التسجيل الصوتي ===
+    function toggleVoice() {
+      if (!recognition) {
+        recognition = initVoiceRecognition();
+        if (!recognition) return;
+      }
+
+      if (isRecording) {
+        // إيقاف التسجيل
+        try {
+          recognition.stop();
+        } catch (e) { /* تجاهل */ }
+        isRecording = false;
+        voiceBtn.classList.remove('mic-active');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i> صوتي';
+        return;
+      }
+
+      // بدء التسجيل
+      try {
+        recognition.start();
+        isRecording = true;
+        voiceBtn.classList.add('mic-active');
+        voiceBtn.innerHTML = '<i class="fas fa-stop-circle"></i> إيقاف';
+      } catch (error) {
+        console.warn('start error:', error);
+        // في بعض المتصفحات يحتاج إعادة إنشاء
+        recognition = initVoiceRecognition();
+        if (recognition) {
+          try {
+            recognition.start();
+            isRecording = true;
+            voiceBtn.classList.add('mic-active');
+            voiceBtn.innerHTML = '<i class="fas fa-stop-circle"></i> إيقاف';
+          } catch (e2) {
+            alert('حدث خطأ في الميكروفون، حاول مرة أخرى.');
+          }
+        }
+      }
+    }
+
+    // === مسح المحادثة (مع الاحتفاظ بالترحيب) ===
+    function clearChat() {
+      // حذف جميع الرسائل ما عدا أول رسالة ترحيب (لنحتفظ برسالة ai الأولى)
+      const messages = chatWindow.querySelectorAll('.message');
+      if (messages.length > 1) {
+        for (let i = messages.length - 1; i >= 1; i--) {
+          if (messages[i].id !== 'typingIndicator') {
+            messages[i].remove();
+          }
+        }
+      }
+      // إزالة مؤشر الكتابة إن وجد
+      removeTyping();
+      // إضافة رسالة تأكيد
+      addMessage('🧹 تم مسح المحادثة. أخبرني عن أعراضك الجديدة.', 'ai');
+    }
+
+    // === أحداث ===
+    sendBtn.addEventListener('click', sendMessage);
+
+    userInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    voiceBtn.addEventListener('click', toggleVoice);
+
+    clearBtn.addEventListener('click', clearChat);
+
+    // تحسين تجربة المستخدم: عند الضغط على زر الصوت، إذا كان الإدخال فارغاً نبدأ تسجيل
+    // لكننا بالفعل نستخدم toggleVoice
+
+    // بدء التعرف الصوتي عند التحميل (تهيئة)
+    window.addEventListener('load', () => {
+      recognition = initVoiceRecognition();
+    });
+
+    // صيانة: إذا كان المستخدم يكتب وأراد استخدام الصوت، نسمح بذلك
+
+    // إضافة رسالة تنبيه في حال عدم دعم الصوت
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      voiceBtn.style.opacity = '0.6';
+      voiceBtn.style.cursor = 'not-allowed';
+      voiceBtn.title = 'التعرف الصوتي غير مدعوم في هذا المتصفح';
+      // لكن نتركه يعمل كزر عادي مع تنبيه
+    }
+
+  })();
+</script>
+</body>
+</html>
